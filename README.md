@@ -1,8 +1,13 @@
- <div align="center">
+<div align="center">
   <br />
   <h1 align="center">StudyPro 🧠</h1>
   <p align="center">
     <strong>Supercharge your study workflow with AI and a custom plugin marketplace.</strong>
+  </p>
+  <p align="center">
+    <a href="https://nextjs-convex-study-planner.vercel.app/"><strong>🚀 View Live Demo</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Yousef-pc/nextjs-convex-study-planner"><strong>View Source Code</strong></a>
   </p>
   <p align="center">
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js" alt="Next.js" /></a>
@@ -24,7 +29,7 @@
 - **🤖 AI Smart Import:** Paste unstructured text or JSON, and StudyPro will automatically parse and generate subjects, tasks, and due dates using Zod validation.
 - **🔌 Plugin Marketplace:** A dynamic architecture allowing users to install and uninstall plugins (like the Study Planner and Word Bank) with live installation counters.
 - **⚡ Real-Time Sync:** Powered by Convex WebSockets. Tasks, comments, and installs update instantly across all devices without refreshing.
-- **💬 Live Comments:** Users can leave threaded comments on plugin detail pages with pagination and real-time updates.
+- **💬 Live Comments:** Users can leave comments on plugin detail pages with pagination and real-time updates.
 - **🔒 Secure by Default:** Double-layer Zod validation (frontend + backend), secure file uploads, and atomic account deletion.
 - **🎨 Beautiful UI:** Fully responsive, supporting Light/Dark mode, built with Shadcn UI (Base UI version) and Tailwind CSS v4.
 
@@ -92,35 +97,38 @@ Once complete, leave this terminal running. Convex will watch your backend files
 
 ### 5. Configure Environment Variables
 
-Create a `.env.local` file in the root of your project:
+Create or update the `.env.local` file in the root of your project:
 
 ```env
 # Your development Convex deployment URL
 NEXT_PUBLIC_CONVEX_URL="https://<your-dev-deployment>.convex.cloud"
 
-# The base URL of your app
-SITE_URL="http://localhost:3000"
+# Your development Convex HTTP endpoint
+NEXT_PUBLIC_CONVEX_SITE_URL="https://<your-dev-deployment>.convex.site"
 
-# A secret key for Better Auth
-BETTER_AUTH_SECRET="<your-generated-secret>"
+# The base URL of your application
+SITE_URL="http://localhost:3000"
 ```
 
-`pnpm convex dev` may automatically populate your Convex development URL and deployment configuration. Make sure the required variables are present.
+`pnpm convex dev` may automatically populate some deployment-related variables. Make sure both Convex URLs are present.
 
-**Generate a secure BETTER_AUTH_SECRET:**
+You can find your Convex deployment URLs in the Convex Dashboard under your deployment settings.
 
-On macOS/Linux:
+**Configure Better Auth environment variables on your development Convex deployment:**
+
+Better Auth runs inside Convex, so these variables must be configured on the Convex deployment rather than relying only on `.env.local`.
+
+Generate a secure secret:
 
 ```bash
-openssl rand -base64 32
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-On Windows (PowerShell):
+Then, in another terminal, with your development deployment selected, run:
 
-```powershell
-$bytes = New-Object byte[] 32
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-[Convert]::ToBase64String($bytes)
+```bash
+pnpm convex env set SITE_URL "http://localhost:3000"
+pnpm convex env set BETTER_AUTH_SECRET "<your-generated-secret>"
 ```
 
 Replace the placeholder with your generated secret.
@@ -190,35 +198,31 @@ StudyPro uses two separate deployments: Convex handles the backend, and Vercel h
 
 The following instructions describe a production deployment using Convex and Vercel.
 
-### Step 1: Deploy the Convex Backend
+### Step 1: Configure the Convex Production Environment
 
-In your terminal, with your project root as the working directory:
+First, ensure you have a production deployment in your Convex project.
 
-```bash
-pnpm convex deploy
-```
-
-Follow the CLI prompts and make sure you deploy to your production deployment.
-
-Once complete, your Convex production deployment will be available in the Convex Dashboard.
-
-### Step 2: Configure Convex Production Environment Variables
-
-Convex has its own environment variables, separate from Vercel.
-
-Better Auth needs the correct production site URL.
-
-Set your production `SITE_URL`:
+Configure the production site URL:
 
 ```bash
 pnpm convex env set SITE_URL "https://<your-app>.vercel.app" --prod
 ```
 
-Replace the placeholder with your actual Vercel domain.
+Generate a separate secure production secret:
 
-Also configure any other environment variables required by your Convex backend.
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
 
-### Step 3: Seed the Production Database
+Configure it on Convex:
+
+```bash
+pnpm convex env set BETTER_AUTH_SECRET "<your-production-secret>" --prod
+```
+
+**Important:** These variables are configured directly on your Convex production deployment. Keep the Better Auth secret private and do not commit it to GitHub.
+
+### Step 2: Seed the Production Database
 
 Just like local development, the production database starts empty.
 
@@ -235,7 +239,7 @@ Alternatively, use the Convex Dashboard:
 3. Go to Functions.
 4. Find `plugins:seedPlugins` and click Run.
 
-### Step 4: Push to GitHub
+### Step 3: Push to GitHub
 
 Ensure all your latest changes are committed and pushed:
 
@@ -245,7 +249,7 @@ git commit -m "chore: prepare for production deployment"
 git push origin main
 ```
 
-### Step 5: Configure Vercel
+### Step 4: Configure Vercel
 
 1. Go to [vercel.com](https://vercel.com/) and sign in with GitHub.
 2. Click **Add New → Project**.
@@ -268,8 +272,8 @@ Add the following variables in Vercel → Settings → Environment Variables:
 | Variable | Value |
 | :--- | :--- |
 | `CONVEX_DEPLOY_KEY` | Your Convex Production Deploy Key |
+| `NEXT_PUBLIC_CONVEX_SITE_URL` | `https://<your-production-deployment>.convex.site` |
 | `SITE_URL` | `https://<your-app>.vercel.app` |
-| `BETTER_AUTH_SECRET` | Your generated Better Auth secret |
 
 For `CONVEX_DEPLOY_KEY`:
 
@@ -278,34 +282,40 @@ For `CONVEX_DEPLOY_KEY`:
 3. Navigate to Deployment Settings.
 4. Generate a Production Deploy Key.
 5. Copy the key and add it to Vercel as an environment variable.
+6. Configure it for the Production environment.
 
-**Important:** Keep your deploy key private. Configure it for the Production environment only.
+**Important:** Keep your deploy key private. Never expose it in your repository or client-side code.
 
-The `NEXT_PUBLIC_CONVEX_URL` is supplied to the build by the configured Convex deployment command. When configuring a different deployment workflow, make sure this variable points to your production Convex URL.
+The `NEXT_PUBLIC_CONVEX_URL` is supplied to the build by the configured Convex deployment command. The `NEXT_PUBLIC_CONVEX_SITE_URL` must point to the `.convex.site` URL belonging to the same production deployment.
+
+`BETTER_AUTH_SECRET` is configured directly on Convex, not in Vercel, because the Better Auth instance runs inside your Convex backend.
 
 Click **Deploy** to deploy your application.
 
-### Step 6: Post-Deployment Configuration
+### Step 5: Post-Deployment Configuration
 
 Once Vercel gives you your final domain:
 
 1. Go to Vercel → Settings → Environment Variables.
 2. Verify that `SITE_URL` matches your actual production domain.
-3. Update the production Convex environment variable if necessary:
+3. Verify that `NEXT_PUBLIC_CONVEX_SITE_URL` points to your production Convex `.site` URL.
+4. If you change environment variables, redeploy your application so the new values are applied.
+
+If your production domain changes, update the Convex production environment variable as well:
 
 ```bash
 pnpm convex env set SITE_URL "https://<your-app>.vercel.app" --prod
 ```
 
-If you change environment variables in Vercel, redeploy your application so the new values are applied to the deployment.
-
-### Step 7: Verify Production
+### Step 6: Verify Production
 
 Visit your Vercel URL and run through this checklist:
 
 - [ ] Landing page loads correctly.
 - [ ] Sign up with a new email works.
-- [ ] Study Planner is auto-installed (install count should be 2+).
+- [ ] Login and logout work correctly.
+- [ ] Dashboard access works for authenticated users.
+- [ ] Study Planner is auto-installed.
 - [ ] Marketplace shows both plugins.
 - [ ] Smart Import works (paste valid JSON into the Study Planner).
 - [ ] Comments appear in real time.
@@ -319,6 +329,8 @@ Visit your Vercel URL and run through this checklist:
 ```text
 .
 ├── app/                          # Next.js routing (thin wrappers only)
+│   ├── api/                      # API routes, including Better Auth
+│   ├── auth/                     # Authentication pages
 │   ├── dashboard/                # Authenticated routes
 │   │   ├── marketplace/          # Marketplace + plugin details
 │   │   └── ...
@@ -329,17 +341,20 @@ Visit your Vercel URL and run through this checklist:
 │
 ├── components/
 │   ├── ui/                       # Shadcn UI components
-│   └── web/dashboard/            # Feature-based components
-│       ├── marketplace/          # Marketplace UI + Client Components
-│       ├── plugins/              # Plugin shells
-│       ├── study-planner/        # Study Planner logic
-│       └── word-bank/            # Word Bank logic
+│   └── web/
+│       ├── dashboard/            # Dashboard components
+│       │   ├── marketplace/      # Marketplace UI + Client Components
+│       │   ├── plugins/          # Plugin shells
+│       │   ├── study-planner/    # Study Planner logic
+│       │   └── word-bank/        # Word Bank logic
+│       └── landing/              # Landing page components
 │
 ├── convex/                       # Convex backend
 │   ├── plugins/                  # Seed data & cleanup logic
 │   ├── tests/                    # Vitest + convex-test suites
 │   ├── schema.ts                 # Database schema
 │   ├── auth.ts                   # Better Auth config
+│   ├── auth.config.ts            # Convex authentication config
 │   └── smartImport.ts            # Smart Import mutations
 │
 ├── lib/
@@ -347,6 +362,7 @@ Visit your Vercel URL and run through this checklist:
 │   ├── auth-server.ts            # Server-side auth helpers
 │   └── testUtils.ts              # Shared test helpers
 │
+├── hooks/                        # Custom React hooks
 ├── AGENTS.md                     # AI agent architecture rules
 ├── CLAUDE.md                     # Claude-specific instructions
 └── README.md
