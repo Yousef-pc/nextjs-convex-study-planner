@@ -17,5 +17,8 @@ export const {
 export async function getAuthToken() {
   const cookieStore = await cookies();
   // Read the JWT directly from the browser's cookies
-  return cookieStore.get("better-auth.convex_jwt")?.value;
+  return (
+    cookieStore.get("__Secure-better-auth.convex_jwt")?.value ??
+    cookieStore.get("better-auth.convex_jwt")?.value
+  );
 }
